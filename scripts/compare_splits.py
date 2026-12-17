@@ -2,12 +2,12 @@
 8x16, for all systems of one benchmark folder (runs_gw100/<bin>_<split>/f<n>/<mol> or runs_cryst/<bin>_<split>/<mat>).
 
 For every run: G0W0 gap, the levels that carry the G0W0 HOMO/VBM and LUMO/CBM (largest occupied, smallest empty
-G0W0 energy over all levels, k-points and spins of the table in bandstructure_SCF_and_G0W0) and whether they are marked * or m, and whether the
-new warning on marked band edges (post_scf_bandstructure_utils.F:4103 in runtime_fix) was printed, and the number of
+G0W0 energy over all levels, k-points and spins of the table in bandstructure_SCF_and_G0W0) and whether they are marked * or m, whether the
+warning on marked band edges (separate pull request; contained in runtime_fix5) was printed, and the number of
 RI functions AUTO_RI selected (NA with an explicit RI basis).
 
-A system counts as wrong when its gap differs by more than 10 meV between the two splits and the output does not warn
-(the current master never warns about marked band edges).
+A system counts as wrong when its gap differs by more than 10 meV between the two splits although neither run marks
+the level of the VBM or the CBM as not reliable (*) or multi-solution (m) in its table of G0W0 levels.
 
 usage: python3 compare_splits.py <runs folder> [<subfolder, e.g. f10>]  > table.tsv
 """
@@ -75,8 +75,8 @@ def main():
                 verdict.append(None)
                 continue
             spread = abs(r1[0] - r2[0])
-            warned = r1[3] or r2[3]
-            verdict.append((spread, spread > THRESHOLD and not warned, warned, r1[4] != r2[4]))
+            marked = bool(r1[1] or r1[2] or r2[1] or r2[2])
+            verdict.append((spread, spread > THRESHOLD and not marked, r1[3] or r2[3], r1[4] != r2[4]))
         if None in verdict:
             fields += ["NA", "NA", "not_reached", "not_reached"]
         else:
